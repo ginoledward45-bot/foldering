@@ -1,0 +1,53 @@
+import os
+import shutil
+import subprocess
+
+# 1. Configuration
+REPO_DIR = "path/to/your/cloned-repo"
+
+# 2. Map of current folder paths relative to the repo root to their new target paths
+# This renames "old_name" to "new_name" AND moves it inside "destination_parent"
+folder_mapping = {
+    "old_folder_1": "destination_parent_A/new_folder_name_1",
+    "old_folder_2": "destination_parent_B/new_folder_name_2",
+    "nested/old_folder_3": "completely_different_spot/renamed_folder_3"
+}
+
+def run_git_command(command, cwd):
+    """Helper function to execute Git terminal commands."""
+    subprocess.run(command, cwd=cwd, shell=True, check=True)
+
+def rename_and_move_folders(repo_path, mapping):
+    # Change working directory to your repository
+    os.chdir(repo_path)
+    
+    for old_path, new_path in mapping.items():
+        if os.path.exists(old_path):
+            # Ensure the destination's parent directories exist before moving
+            parent_dir = os.path.dirname(new_path)
+            if parent_dir and not os.path.exists(parent_dir):
+                os.makedirs(parent_dir, exist_ok=True)
+            
+            # shutil.move handles both moving and renaming at the same time
+            shutil.move(old_path, new_path)
+            print(f"Successfully moved/renamed: {old_path} -> {new_path}")
+        else:
+            print(f"Warning: Source folder not found: {old_path}")
+
+    # 3. Automate Git lifecycle to sync back to GitHub
+    try:
+        print("Staging changes in Git...")
+        run_git_command("git add -A", repo_path)
+        
+        print("Committing changes...")
+        run_git_command('git commit -m "Batch rename and move folders via Python script"', repo_path)
+        
+        print("Pushing to GitHub...")
+        run_git_command("git push origin main", repo_path) # Change 'main' to your branch name if needed
+        print("GitHub repository updated successfully!")
+    except subprocess.CalledProcessError as e:
+        print(f"Git command failed: {e}")
+
+# Run the execution
+if __name__ == "__main__":
+    rename_and_move_folders(REPO_DIR, folder_mapping)
